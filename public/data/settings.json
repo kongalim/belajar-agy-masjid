@@ -1,0 +1,33 @@
+{
+  "mosqueName": "Masjid Baitul Rahmat",
+  "mosqueAddress": "Jl. Raya Baitul Rahmat No. 1",
+  "cityName": "Jakarta (DKI Jakarta)",
+  "lat": -6.2088,
+  "lng": 106.8456,
+  "runningText": "Selamat Datang di Masjid Baitul Rahmat • Harap Menikmati Suasana Ibadah dengan Khusyu • Jagalah Kebersihan & Matikan HP Saat Sholat Berjamaah.",
+  "iqamahWaitMinutes": {
+    "subuh": 12,
+    "dzuhur": 10,
+    "ashar": 10,
+    "maghrib": 8,
+    "isya": 10
+  },
+  "prayerOffsets": {
+    "subuh": 0,
+    "terbit": 0,
+    "dzuhur": 2,
+    "ashar": 2,
+    "maghrib": 2,
+    "isya": 2
+  },
+  "audioSettings": {
+    "selectedTarhimId": "tarhim_subuh",
+    "autoPlayBeforeAdhan": true,
+    "autoPlayMinutes": 10,
+    "volume": 80,
+    "preAdhanBeep": true
+  },
+  "bankAccounts": [
+    { "bank": "Bank Syariah Indonesia (BSI)", "accountNumber": "777-0000-111", "accountName": "Masjid Baitul Rahmat" }
+  ]
+}

@@ -1,0 +1,86 @@
+/**
+ * LocalStorage state management for Masjid Baitul Rahmat
+ */
+
+const STORAGE_KEYS = {
+  TRANSACTIONS: 'sikaa_transactions_v2',
+  SETTINGS: 'sikaa_settings_v2',
+  ASSETS: 'sikaa_assets_v2',
+  OFFICERS: 'sikaa_officers_v2',
+  JUMAT_SCHEDULE: 'sikaa_jumat_schedule_v2',
+  AGENDA: 'sikaa_agenda_v2',
+  DAILY_OFFICERS: 'sikaa_daily_officers_v2'
+};
+
+const DEFAULT_SETTINGS = {
+  mosqueName: 'Masjid Baitul Rahmat',
+  mosqueAddress: 'Jl. Raya Baitul Rahmat No. 1',
+  cityName: 'Jakarta (DKI Jakarta)',
+  lat: -6.2088,
+  lng: 106.8456,
+  runningText: 'Selamat Datang di Masjid Baitul Rahmat • Harap Menikmati Suasana Ibadah dengan Khusyu • Jagalah Kebersihan & Matikan HP Saat Sholat Berjamaah.',
+  iqamahWaitMinutes: {
+    subuh: 12,
+    dzuhur: 10,
+    ashar: 10,
+    maghrib: 8,
+    isya: 10
+  },
+  prayerOffsets: {
+    subuh: 0,
+    terbit: 0,
+    dzuhur: 2,
+    ashar: 2,
+    maghrib: 2,
+    isya: 2
+  },
+  audioSettings: {
+    selectedTarhimId: 'tarhim_subuh',
+    autoPlayBeforeAdhan: true,
+    autoPlayMinutes: 10,
+    volume: 80,
+    preAdhanBeep: true
+  },
+  bankAccounts: [
+    { bank: 'Bank Syariah Indonesia (BSI)', accountNumber: '777-0000-111', accountName: 'Masjid Baitul Rahmat' }
+  ]
+};
+
+const DEFAULT_TRANSACTIONS = [];
+const DEFAULT_ASSETS = [];
+const DEFAULT_OFFICERS = [];
+const DEFAULT_JUMAT_SCHEDULE = [];
+const DEFAULT_AGENDA = [];
+const DEFAULT_DAILY_OFFICERS = [];
+
+export function getStoredData(key, fallback) {
+  try {
+    const data = localStorage.getItem(key);
+    return data ? JSON.parse(data) : fallback;
+  } catch (err) {
+    console.error(`Error reading ${key} from localStorage:`, err);
+    return fallback;
+  }
+}
+
+export function setStoredData(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.error(`Error writing ${key} to localStorage:`, err);
+  }
+}
+
+export function loadAllInitialData() {
+  return {
+    settings: getStoredData(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS),
+    transactions: getStoredData(STORAGE_KEYS.TRANSACTIONS, DEFAULT_TRANSACTIONS),
+    assets: getStoredData(STORAGE_KEYS.ASSETS, DEFAULT_ASSETS),
+    officers: getStoredData(STORAGE_KEYS.OFFICERS, DEFAULT_OFFICERS),
+    jumatSchedule: getStoredData(STORAGE_KEYS.JUMAT_SCHEDULE, DEFAULT_JUMAT_SCHEDULE),
+    agenda: getStoredData(STORAGE_KEYS.AGENDA, DEFAULT_AGENDA),
+    dailyOfficers: getStoredData(STORAGE_KEYS.DAILY_OFFICERS, DEFAULT_DAILY_OFFICERS)
+  };
+}
+
+export { STORAGE_KEYS };
