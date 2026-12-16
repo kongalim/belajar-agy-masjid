@@ -15,10 +15,24 @@ const STORAGE_KEYS = {
 const DEFAULT_SETTINGS = {
   mosqueName: 'Masjid Baitul Rahmat',
   mosqueAddress: 'Jl. Raya Baitul Rahmat No. 1',
+  // Logo masjid (data URL hasil upload di Pengaturan / Setup Awal).
+  logoDataUrl: '',
   cityName: 'Jakarta (DKI Jakarta)',
   lat: -6.2088,
   lng: 106.8456,
   runningText: 'Selamat Datang di Masjid Baitul Rahmat • Harap Menikmati Suasana Ibadah dengan Khusyu • Jagalah Kebersihan & Matikan HP Saat Sholat Berjamaah.',
+  // Teks pengumuman manual (digabung ke running text saat mode auto aktif)
+  runningTextManual: 'Harap menjaga kebersihan & matikan HP saat sholat berjamaah.',
+  // Pengaturan konten yang tampil di running text / LED / layar publik
+  ledContent: {
+    autoCompose: true,
+    showPrayerSchedule: true,
+    showCashSummary: true,
+    showJumat: true,
+    showDailyOfficers: true,
+    showAgenda: true,
+    showManual: true
+  },
   iqamahWaitMinutes: {
     subuh: 12,
     dzuhur: 10,
@@ -43,7 +57,17 @@ const DEFAULT_SETTINGS = {
   },
   bankAccounts: [
     { bank: 'Bank Syariah Indonesia (BSI)', accountNumber: '777-0000-111', accountName: 'Masjid Baitul Rahmat' }
-  ]
+  ],
+  // Dukungan pengembang: isi dengan link Saweria / Trakteer / Ko-fi.
+  // Dibuat lewat menu "Pengaturan Masjid & File Data".
+  donationUrl: '',
+  donationLabel: 'Traktir Kopi Pengembang',
+  // Kredensial admin lokal (disimpan di perangkat). Ganti setelah instalasi.
+  auth: {
+    pin: '123456',
+    username: 'admin',
+    password: 'admin123'
+  }
 };
 
 const DEFAULT_TRANSACTIONS = [];
@@ -71,9 +95,51 @@ export function setStoredData(key, value) {
   }
 }
 
+function mergeSettings(stored) {
+  if (!stored || typeof stored !== 'object') return { ...DEFAULT_SETTINGS };
+  const merged = {
+    ...DEFAULT_SETTINGS,
+    ...stored,
+    iqamahWaitMinutes: {
+      ...DEFAULT_SETTINGS.iqamahWaitMinutes,
+      ...(stored.iqamahWaitMinutes || {})
+    },
+    prayerOffsets: {
+      ...DEFAULT_SETTINGS.prayerOffsets,
+      ...(stored.prayerOffsets || {})
+    },
+    audioSettings: {
+      ...DEFAULT_SETTINGS.audioSettings,
+      ...(stored.audioSettings || {})
+    },
+    ledContent: {
+      ...DEFAULT_SETTINGS.ledContent,
+      ...(stored.ledContent || {})
+    },
+    auth: {
+      ...DEFAULT_SETTINGS.auth,
+      ...(stored.auth || {})
+    },
+    bankAccounts: Array.isArray(stored.bankAccounts) ? stored.bankAccounts : DEFAULT_SETTINGS.bankAccounts
+  };
+
+  // Migrasi: jika instalasi lama punya runningText tapi belum punya runningTextManual,
+  // pakai runningText lama sebagai teks pengumuman manual.
+  if (!cleanString(stored.runningTextManual) && cleanString(stored.runningText)) {
+    merged.runningTextManual = String(stored.runningText);
+  }
+
+  return merged;
+}
+
+function cleanString(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 export function loadAllInitialData() {
   return {
-    settings: getStoredData(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS),
+    // Default digabung agar pengaturan lama tetap kompatibel saat ada field baru.
+    settings: mergeSettings(getStoredData(STORAGE_KEYS.SETTINGS, null)),
     transactions: getStoredData(STORAGE_KEYS.TRANSACTIONS, DEFAULT_TRANSACTIONS),
     assets: getStoredData(STORAGE_KEYS.ASSETS, DEFAULT_ASSETS),
     officers: getStoredData(STORAGE_KEYS.OFFICERS, DEFAULT_OFFICERS),
@@ -83,4 +149,4 @@ export function loadAllInitialData() {
   };
 }
 
-export { STORAGE_KEYS };
+export { STORAGE_KEYS, DEFAULT_SETTINGS };

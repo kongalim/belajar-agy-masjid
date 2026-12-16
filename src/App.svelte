@@ -12,10 +12,12 @@
   import AddTransactionModal from './lib/components/AddTransactionModal.svelte';
   import LoginModal from './lib/components/LoginModal.svelte';
   import DeleteConfirmModal from './lib/components/DeleteConfirmModal.svelte';
+  import SetupWizard from './lib/components/SetupWizard.svelte';
 
   import { loadAllInitialData, setStoredData, getStoredData, STORAGE_KEYS } from './lib/storage.js';
   import { calculateRawPrayerTimes, applyOffsets, getNextPrayer } from './lib/prayerTimes.js';
   import { tarhimPlayer } from './lib/audioManager.js';
+  import { buildRunningText } from './lib/runningText.js';
 
   // Master State
   let activeTab = $state('dashboard');
@@ -35,13 +37,16 @@
     }, 3500);
   }
 
-  // Authentication State
-  let isLoggedIn = $state(getStoredData('sikaa_auth_loggedin', false));
-  let currentUser = $state(getStoredData('sikaa_auth_user', { username: 'Admin DMI', role: 'Bendahara' }));
+  // Authentication State (tidak dipersisten: setiap buka/reload harus login lagi)
+  let isLoggedIn = $state(false);
+  let currentUser = $state(null);
   let showLoginModal = $state(false);
 
   // Data State loaded from localStorage
   let data = $state(loadAllInitialData());
+
+  // Setup awal hanya muncul bila perangkat ini belum pernah menyimpan pengaturan.
+  let showSetupWizard = $state(!getStoredData(STORAGE_KEYS.SETTINGS, null));
 
   let showTvModal = $state(false);
   let showSettingsModal = $state(false);
@@ -72,12 +77,22 @@
     isSidebarCollapsed = !isSidebarCollapsed;
   }
 
+  // Judul tab browser mengikuti nama masjid.
+  $effect(() => {
+    document.title = `${data.settings.mosqueName || 'SIKAA'} — Sistem Informasi Masjid`;
+  });
+
+  // Simpan identitas dari wizard pertama kali.
+  function handleSetupSave(partialSettings) {
+    updateSettings(partialSettings);
+    showSetupWizard = false;
+    triggerToast('Identitas masjid berhasil disimpan. Selamat menggunakan SIKAA!');
+  }
+
   // Authentication Handlers
   function handleLoginSuccess(userObj) {
     isLoggedIn = true;
     currentUser = userObj;
-    setStoredData('sikaa_auth_loggedin', true);
-    setStoredData('sikaa_auth_user', userObj);
     showLoginModal = false;
     triggerToast(`Selamat datang, ${userObj.username}! Mode Admin aktif.`);
   }
@@ -85,17 +100,17 @@
   function handleLogout() {
     isLoggedIn = false;
     currentUser = null;
-    setStoredData('sikaa_auth_loggedin', false);
-    setStoredData('sikaa_auth_user', null);
+    if (activeTab === 'management') activeTab = 'dashboard';
     triggerToast('Anda telah keluar dari Mode Admin.', 'info');
   }
 
   function requireAuth(actionCallback) {
     if (!isLoggedIn) {
       showLoginModal = true;
-    } else {
-      actionCallback();
+      return false;
     }
+    actionCallback();
+    return true;
   }
 
   // Live calculation of Prayer Times & Countdown
@@ -113,6 +128,18 @@
 
   let currentTimeFormatted = $derived(
     currentTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  );
+
+  // Teks berjalan publik untuk TV/LED (otomatis dari data masjid).
+  let displayRunningText = $derived(
+    buildRunningText({
+      settings: data.settings,
+      transactions: data.transactions,
+      prayerTimes: calculatedPrayerTimes,
+      jumatSchedule: data.jumatSchedule,
+      dailyOfficers: data.dailyOfficers,
+      agenda: data.agenda
+    })
   );
 
   // Auto-play Tarhim check logic
@@ -183,7 +210,7 @@
   }
 
   function addAsset(asset) {
-    requireAuth(() => {
+    return requireAuth(() => {
       data.assets = [asset, ...data.assets];
       setStoredData(STORAGE_KEYS.ASSETS, data.assets);
       triggerToast('Inventaris aset baru berhasil disimpan!');
@@ -208,16 +235,38 @@
     });
   }
 
-  function addOfficer(officer) {
-    requireAuth(() => {
-      data.officers = [...data.officers, officer];
+  function saveOfficer(officer) {
+    return requireAuth(() => {
+      const existingIndex = data.officers.findIndex((o) => o.id === officer.id);
+      if (existingIndex >= 0) {
+        data.officers[existingIndex] = officer;
+        triggerToast('Data pengurus berhasil diperbarui!');
+      } else {
+        data.officers = [...data.officers, officer];
+        triggerToast('Pengurus DMI berhasil ditambah!');
+      }
       setStoredData(STORAGE_KEYS.OFFICERS, data.officers);
-      triggerToast('Pengurus DMI berhasil ditambah!');
+    });
+  }
+
+  function requestDeleteOfficer(id) {
+    requireAuth(() => {
+      const target = data.officers.find((o) => o.id === id);
+      deleteTarget = {
+        title: target ? target.name : 'Pengurus ini',
+        subtitle: target ? `Jabatan: ${target.role || '-'}` : '',
+        action: () => {
+          data.officers = data.officers.filter((o) => o.id !== id);
+          setStoredData(STORAGE_KEYS.OFFICERS, data.officers);
+          triggerToast('Data pengurus berhasil dihapus!', 'info');
+          deleteTarget = null;
+        }
+      };
     });
   }
 
   function addAgenda(agendaItem) {
-    requireAuth(() => {
+    return requireAuth(() => {
       data.agenda = [agendaItem, ...data.agenda];
       setStoredData(STORAGE_KEYS.AGENDA, data.agenda);
       triggerToast('Agenda kajian berhasil disimpan!');
@@ -226,23 +275,25 @@
 
   // Jadwal Petugas Jum'at (CRUD)
   function saveJumat(jumat) {
-    data.jumatSchedule = data.jumatSchedule || [];
-    try {
-      const existingIndex = data.jumatSchedule.findIndex((j) => j.id === jumat.id);
-      if (existingIndex >= 0) {
-        // Update existing (CRUD - Update)
-        data.jumatSchedule[existingIndex] = jumat;
-        triggerToast("Jadwal Petugas Jum'at berhasil diperbarui (Edit)!");
-      } else {
-        // Create new (CRUD - Create)
-        data.jumatSchedule = [jumat, ...data.jumatSchedule];
-        triggerToast("Jadwal Petugas Jum'at baru berhasil disimpan!");
+    return requireAuth(() => {
+      data.jumatSchedule = data.jumatSchedule || [];
+      try {
+        const existingIndex = data.jumatSchedule.findIndex((j) => j.id === jumat.id);
+        if (existingIndex >= 0) {
+          // Update existing (CRUD - Update)
+          data.jumatSchedule[existingIndex] = jumat;
+          triggerToast("Jadwal Petugas Jum'at berhasil diperbarui (Edit)!");
+        } else {
+          // Create new (CRUD - Create)
+          data.jumatSchedule = [jumat, ...data.jumatSchedule];
+          triggerToast("Jadwal Petugas Jum'at baru berhasil disimpan!");
+        }
+        setStoredData(STORAGE_KEYS.JUMAT_SCHEDULE, data.jumatSchedule);
+      } catch (err) {
+        console.error('Gagal menyimpan jadwal Jum\'at:', err);
+        triggerToast('Gagal menyimpan jadwal Jum\'at: ' + err.message, 'info');
       }
-      setStoredData(STORAGE_KEYS.JUMAT_SCHEDULE, data.jumatSchedule);
-    } catch (err) {
-      console.error('Gagal menyimpan jadwal Jum\'at:', err);
-      triggerToast('Gagal menyimpan jadwal Jum\'at: ' + err.message, 'info');
-    }
+    });
   }
 
   function requestDeleteJumat(id) {
@@ -265,23 +316,25 @@
 
   // Jadwal Imam & Muadzin Harian (Subuh - Isya) CRUD
   function saveDailyOfficer(schedule) {
-    data.dailyOfficers = data.dailyOfficers || [];
-    try {
-      const existingIndex = data.dailyOfficers.findIndex((d) => d.id === schedule.id);
-      if (existingIndex >= 0) {
-        // Update existing (CRUD - Update)
-        data.dailyOfficers[existingIndex] = schedule;
-        triggerToast('Jadwal Imam & Muadzin harian berhasil diperbarui (Edit)!');
-      } else {
-        // Create new (CRUD - Create)
-        data.dailyOfficers = [schedule, ...data.dailyOfficers];
-        triggerToast('Jadwal Imam & Muadzin harian baru berhasil disimpan!');
+    return requireAuth(() => {
+      data.dailyOfficers = data.dailyOfficers || [];
+      try {
+        const existingIndex = data.dailyOfficers.findIndex((d) => d.id === schedule.id);
+        if (existingIndex >= 0) {
+          // Update existing (CRUD - Update)
+          data.dailyOfficers[existingIndex] = schedule;
+          triggerToast('Jadwal Imam & Muadzin harian berhasil diperbarui (Edit)!');
+        } else {
+          // Create new (CRUD - Create)
+          data.dailyOfficers = [schedule, ...data.dailyOfficers];
+          triggerToast('Jadwal Imam & Muadzin harian baru berhasil disimpan!');
+        }
+        setStoredData(STORAGE_KEYS.DAILY_OFFICERS, data.dailyOfficers);
+      } catch (err) {
+        console.error('Gagal menyimpan jadwal harian:', err);
+        triggerToast('Gagal menyimpan jadwal harian: ' + err.message, 'info');
       }
-      setStoredData(STORAGE_KEYS.DAILY_OFFICERS, data.dailyOfficers);
-    } catch (err) {
-      console.error('Gagal menyimpan jadwal harian:', err);
-      triggerToast('Gagal menyimpan jadwal harian: ' + err.message, 'info');
-    }
+    });
   }
 
   function requestDeleteDailyOfficer(id) {
@@ -314,6 +367,7 @@
 
   <Navbar 
     mosqueName={data.settings.mosqueName}
+    logoDataUrl={data.settings.logoDataUrl}
     {isDarkMode}
     {isLoggedIn}
     {currentUser}
@@ -332,7 +386,16 @@
     <Sidebar 
       {activeTab} 
       isCollapsed={isSidebarCollapsed}
-      selectTab={(tab) => (activeTab = tab)}
+      donationUrl={data.settings.donationUrl}
+      donationLabel={data.settings.donationLabel}
+      selectTab={(tab) => {
+        if (tab === 'management' && !isLoggedIn) {
+          showLoginModal = true;
+          triggerToast('Login admin diperlukan untuk membuka Pengelolaan Masjid.', 'info');
+          return;
+        }
+        activeTab = tab;
+      }}
       openSettings={() => requireAuth(() => (showSettingsModal = true))}
     />
 
@@ -351,6 +414,7 @@
       {:else if activeTab === 'finance'}
         <FinanceModule 
           transactions={data.transactions}
+          mosqueName={data.settings.mosqueName}
           onAddTransaction={() => requireAuth(() => { editingTransaction = null; showAddTxModal = true; })}
           onEditTransaction={editTransaction}
           onDeleteTransaction={requestDeleteTransaction}
@@ -363,21 +427,30 @@
           onUpdateSettings={(newSet) => requireAuth(() => updateSettings(newSet))}
         />
       {:else if activeTab === 'management'}
-        <ManagementModule 
-          jumatSchedule={data.jumatSchedule}
-          dailyOfficers={data.dailyOfficers}
-          assets={data.assets}
-          officers={data.officers}
-          agenda={data.agenda}
-          onSaveJumat={saveJumat}
-          onDeleteJumat={requestDeleteJumat}
-          onSaveDailyOfficer={saveDailyOfficer}
-          onDeleteDailyOfficer={requestDeleteDailyOfficer}
-          onAddAsset={addAsset}
-          onDeleteAsset={requestDeleteAsset}
-          onAddOfficer={addOfficer}
-          onAddAgenda={addAgenda}
-        />
+        {#if isLoggedIn}
+          <ManagementModule 
+            jumatSchedule={data.jumatSchedule}
+            dailyOfficers={data.dailyOfficers}
+            assets={data.assets}
+            officers={data.officers}
+            agenda={data.agenda}
+            onSaveJumat={saveJumat}
+            onDeleteJumat={requestDeleteJumat}
+            onSaveDailyOfficer={saveDailyOfficer}
+            onDeleteDailyOfficer={requestDeleteDailyOfficer}
+            onAddAsset={addAsset}
+            onDeleteAsset={requestDeleteAsset}
+            onSaveOfficer={saveOfficer}
+            onDeleteOfficer={requestDeleteOfficer}
+            onAddAgenda={addAgenda}
+          />
+        {:else}
+          <div class="locked-page">
+            <h3>Halaman Pengelolaan terkunci</h3>
+            <p>Silakan login admin untuk mengakses pengelolaan masjid.</p>
+            <button class="btn-login-gate" onclick={() => (showLoginModal = true)}>Login Admin</button>
+          </div>
+        {/if}
       {/if}
     </main>
   </div>
@@ -389,6 +462,7 @@
       prayerTimes={calculatedPrayerTimes}
       {nextPrayer}
       currentTimeStr={currentTimeFormatted}
+      runningText={displayRunningText}
       onClose={() => (showTvModal = false)}
     />
   {/if}
@@ -396,6 +470,12 @@
   {#if showSettingsModal}
     <SettingsModal 
       settings={data.settings}
+      runningTextPreview={displayRunningText}
+      transactions={data.transactions}
+      prayerTimes={calculatedPrayerTimes}
+      jumatSchedule={data.jumatSchedule}
+      dailyOfficers={data.dailyOfficers}
+      agenda={data.agenda}
       onSave={updateSettings}
       onClose={() => (showSettingsModal = false)}
     />
@@ -412,6 +492,7 @@
 
   {#if showLoginModal}
     <LoginModal 
+      auth={data.settings.auth}
       onLoginSuccess={handleLoginSuccess}
       onClose={() => (showLoginModal = false)}
     />
@@ -424,6 +505,10 @@
       onConfirm={deleteTarget.action}
       onCancel={() => (deleteTarget = null)}
     />
+  {/if}
+
+  {#if showSetupWizard}
+    <SetupWizard onSave={handleSetupSave} />
   {/if}
 </div>
 
@@ -481,6 +566,27 @@
     max-width: 100%;
     box-sizing: border-box;
     overflow-x: hidden;
+  }
+
+  .locked-page {
+    max-width: 520px;
+    margin: 40px auto;
+    padding: 28px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    text-align: center;
+  }
+  .locked-page h3 { margin: 0 0 8px; color: var(--text-heading); }
+  .locked-page p { margin: 0 0 16px; color: var(--text-muted); font-size: 0.9rem; }
+  .btn-login-gate {
+    background: #059669;
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
   }
 
   @media (max-width: 768px) {

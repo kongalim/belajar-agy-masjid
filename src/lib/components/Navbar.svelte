@@ -3,6 +3,7 @@
 
   let { 
     mosqueName = 'Masjid Agung Al-Falah',
+    logoDataUrl = '',
     isDarkMode = true,
     isLoggedIn = false,
     currentUser = null,
@@ -38,7 +39,11 @@
     </button>
 
     <div class="logo-icon">
-      <Landmark size={24} />
+      {#if logoDataUrl}
+        <img src={logoDataUrl} alt="Logo {mosqueName}" class="logo-img" />
+      {:else}
+        <Landmark size={24} />
+      {/if}
     </div>
 
     <div class="title-box">
@@ -154,6 +159,14 @@
     align-items: center;
     justify-content: center;
     box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+    overflow: hidden;
+  }
+
+  .logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #fff;
   }
 
   .title-box {

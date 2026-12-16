@@ -32,7 +32,8 @@
     onDeleteDailyOfficer = DEFAULT_NOOP,
     onAddAsset = DEFAULT_NOOP,
     onDeleteAsset = DEFAULT_NOOP,
-    onAddOfficer = DEFAULT_NOOP,
+    onSaveOfficer = DEFAULT_NOOP,
+    onDeleteOfficer = DEFAULT_NOOP,
     onAddAgenda = DEFAULT_NOOP
   } = $props();
 
@@ -59,6 +60,7 @@
   let newAsset = $state({ name: '', code: '', category: 'Elektronik', qty: 1, condition: 'Baik', location: 'Ruang Utama', valuation: 1000000 });
 
   let showOfficerModal = $state(false);
+  let editingOfficer = $state(null);
   let newOfficer = $state({ name: '', role: 'Pengurus DMI', phone: '', status: 'Aktif' });
 
   let showAgendaModal = $state(false);
@@ -85,10 +87,11 @@
     if (onSaveJumat === DEFAULT_NOOP) {
       console.error('onSaveJumat tidak terhubung ke App.svelte! Coba refresh halaman (Ctrl+Shift+R).');
     }
-    onSaveJumat({
+    const ok = onSaveJumat({
       ...newJumat,
       id: editingJumat?.id || `jmt-${Date.now()}`
     });
+    if (ok === false) return;
     showJumatModal = false;
     editingJumat = null;
   }
@@ -118,40 +121,58 @@
     if (onSaveDailyOfficer === DEFAULT_NOOP) {
       console.error('onSaveDailyOfficer tidak terhubung ke App.svelte! Coba refresh halaman (Ctrl+Shift+R).');
     }
-    onSaveDailyOfficer({
+    const ok = onSaveDailyOfficer({
       ...newDaily,
       id: editingDaily?.id || `dly-${Date.now()}`
     });
+    if (ok === false) return;
     showDailyModal = false;
     editingDaily = null;
   }
 
   function handleCreateAsset() {
     if (!newAsset.name) return;
-    onAddAsset({
+    const ok = onAddAsset({
       ...newAsset,
       id: `ast-${Date.now()}`
     });
+    if (ok === false) return;
     showAssetModal = false;
     newAsset = { name: '', code: '', category: 'Elektronik', qty: 1, condition: 'Baik', location: 'Ruang Utama', valuation: 1000000 };
   }
 
-  function handleCreateOfficer() {
+  function openOfficerModal(officer = null) {
+    editingOfficer = officer;
+    newOfficer = officer
+      ? {
+          name: officer.name || '',
+          role: officer.role || '',
+          phone: officer.phone || '',
+          status: officer.status || 'Aktif'
+        }
+      : { name: '', role: 'Pengurus DMI', phone: '', status: 'Aktif' };
+    showOfficerModal = true;
+  }
+
+  function handleSaveOfficer() {
     if (!newOfficer.name) return;
-    onAddOfficer({
+    const ok = onSaveOfficer({
       ...newOfficer,
-      id: `ofc-${Date.now()}`
+      id: editingOfficer?.id || `ofc-${Date.now()}`
     });
+    if (ok === false) return;
     showOfficerModal = false;
+    editingOfficer = null;
     newOfficer = { name: '', role: 'Pengurus DMI', phone: '', status: 'Aktif' };
   }
 
   function handleCreateAgenda() {
     if (!newAgenda.title) return;
-    onAddAgenda({
+    const ok = onAddAgenda({
       ...newAgenda,
       id: `agn-${Date.now()}`
     });
+    if (ok === false) return;
     showAgendaModal = false;
     newAgenda = { title: '', speaker: '', date: '', time: 'Ba\'da Maghrib', location: 'Ruang Utama Masjid' };
   }
@@ -388,7 +409,7 @@
     <div class="card">
       <div class="card-header">
         <h3>Daftar Pengurus & Takmir Masjid (DMI / BKM)</h3>
-        <button class="btn btn-emerald" onclick={() => (showOfficerModal = true)}>
+        <button class="btn btn-emerald" onclick={() => openOfficerModal(null)}>
           <PlusCircle size={16} /> + Tambah Pengurus
         </button>
       </div>
@@ -401,14 +422,28 @@
             </div>
             <div class="officer-details">
               <h4 class="ofc-name">{ofc.name}</h4>
-              <span class="ofc-role">{ofc.role}</span>
+              <span class="ofc-role">{ofc.role || 'Belum ada jabatan'}</span>
               {#if ofc.phone}
                 <span class="ofc-phone"><Phone size={14} /> {ofc.phone}</span>
               {/if}
+              {#if ofc.status}
+                <span class="ofc-status">{ofc.status}</span>
+              {/if}
+            </div>
+            <div class="officer-actions">
+              <button class="btn-sm btn-outline" onclick={() => openOfficerModal(ofc)} title="Edit pengurus">
+                <Edit size={14} />
+              </button>
+              <button class="btn-sm btn-danger" onclick={() => onDeleteOfficer(ofc.id)} title="Hapus pengurus">
+                <Trash2 size={14} />
+              </button>
             </div>
           </div>
         {/each}
       </div>
+      {#if officers.length === 0}
+        <p class="empty-hint">Belum ada data pengurus. Klik “+ Tambah Pengurus” untuk menambah.</p>
+      {/if}
     </div>
   {/if}
 
@@ -604,10 +639,10 @@
       <div class="modal-card" use:draggable>
         <div class="modal-header">
           <div class="title-with-icon">
-            <h3>Tambah Pengurus DMI / Takmir</h3>
+            <h3>{editingOfficer ? 'Edit Pengurus DMI / Takmir' : 'Tambah Pengurus DMI / Takmir'}</h3>
             <span class="drag-badge" title="Pop-up ini bisa digeser! Klik & tahan untuk memindahkan"><Move size={12} /> Geser</span>
           </div>
-          <button type="button" class="btn-close" onclick={() => (showOfficerModal = false)} aria-label="Tutup Modal"><X size={18} /></button>
+          <button type="button" class="btn-close" onclick={() => { showOfficerModal = false; editingOfficer = null; }} aria-label="Tutup Modal"><X size={18} /></button>
         </div>
         <div class="modal-body">
           <div class="form-group">
@@ -616,16 +651,23 @@
           </div>
           <div class="form-group">
             <label>Jabatan</label>
-            <input type="text" bind:value={newOfficer.role} placeholder="Ketua / Sekretaris / Marbot / Khotib" />
+            <input type="text" bind:value={newOfficer.role} placeholder="Contoh: Ketua DKM, Sekretaris, Bendahara, Marbot, Imam, Khotib" />
           </div>
           <div class="form-group">
             <label>Nomor Telepon / WhatsApp</label>
             <input type="text" bind:value={newOfficer.phone} placeholder="0812-xxxx-xxxx" />
           </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select bind:value={newOfficer.status}>
+              <option value="Aktif">Aktif</option>
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+          </div>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-outline" onclick={() => (showOfficerModal = false)}>Batal</button>
-          <button class="btn btn-emerald" onclick={handleCreateOfficer}>Simpan Pengurus</button>
+          <button class="btn btn-outline" onclick={() => { showOfficerModal = false; editingOfficer = null; }}>Batal</button>
+          <button class="btn btn-emerald" onclick={handleSaveOfficer}>{editingOfficer ? 'Simpan Perubahan' : 'Simpan Pengurus'}</button>
         </div>
       </div>
     </div>
@@ -956,7 +998,7 @@
     border-radius: 12px;
     padding: 16px;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 14px;
   }
 
@@ -990,6 +1032,58 @@
     display: flex;
     align-items: center;
     gap: 4px;
+  }
+
+  .ofc-status {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .officer-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .officer-actions {
+    display: flex;
+    gap: 6px;
+    align-self: flex-start;
+  }
+
+  .btn-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .btn-sm:hover {
+    background: var(--card-bg);
+    color: var(--text-heading);
+  }
+
+  .btn-danger {
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+
+  .btn-danger:hover {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+  }
+
+  .empty-hint {
+    margin: 14px 0 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
   }
 
   .agenda-list {

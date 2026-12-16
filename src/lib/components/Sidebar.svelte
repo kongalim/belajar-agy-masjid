@@ -4,12 +4,15 @@
     Wallet, 
     Clock, 
     Users, 
-    Settings
+    Settings,
+    Coffee
   } from '@lucide/svelte';
 
   let { 
     activeTab = 'dashboard', 
     isCollapsed = false,
+    donationUrl = '',
+    donationLabel = 'Traktir Kopi Pengembang',
     selectTab = () => {}, 
     openSettings = () => {} 
   } = $props();
@@ -49,6 +52,21 @@
   </div>
 
   <div class="sidebar-footer">
+    {#if donationUrl}
+      <a
+        class="footer-item donate-item"
+        href={donationUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={isCollapsed ? donationLabel : ''}
+      >
+        <Coffee size={18} />
+        {#if !isCollapsed}
+          <span>{donationLabel}</span>
+        {/if}
+      </a>
+    {/if}
+
     <button class="footer-item" onclick={openSettings} title={isCollapsed ? 'Pengaturan Masjid' : ''}>
       <Settings size={18} />
       {#if !isCollapsed}
@@ -180,6 +198,18 @@
   .footer-item:hover {
     background: var(--bg-hover);
     color: var(--text-heading);
+  }
+
+  .donate-item {
+    text-decoration: none;
+    color: #f59e0b;
+    border-color: rgba(217, 119, 6, 0.45);
+    background: linear-gradient(135deg, rgba(217, 119, 6, 0.14), rgba(217, 119, 6, 0.04));
+  }
+
+  .donate-item:hover {
+    background: rgba(217, 119, 6, 0.22);
+    color: #fbbf24;
   }
 
   @media (max-width: 768px) {

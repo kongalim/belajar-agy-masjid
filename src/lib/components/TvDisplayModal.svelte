@@ -7,6 +7,7 @@
     prayerTimes = {}, 
     nextPrayer = null, 
     currentTimeStr = '',
+    runningText = '',
     onClose = () => {} 
   } = $props();
 
@@ -34,13 +35,32 @@
       year: 'numeric'
     })
   );
+
+  let marqueeText = $derived(
+    runningText || settings.runningText || 'Selamat Datang di Masjid • Harap Menjaga Kebersihan & Kekhusyukan Beribadah'
+  );
+
+  // Pecah teks jadi segmen agar warna bisa selang-seling per informasi.
+  // Pemisah utama antar-segmen adalah "   •   " (3 spasi), bukan bullet di dalam segmen.
+  let marqueeSegments = $derived(
+    marqueeText
+      .split(/\s{2,}•\s{2,}/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
 </script>
 
 <div class="tv-modal-fullscreen">
   <!-- Top Bar -->
   <div class="tv-header">
     <div class="tv-brand">
-      <div class="tv-logo"><Landmark size={28} /></div>
+      <div class="tv-logo">
+        {#if settings.logoDataUrl}
+          <img src={settings.logoDataUrl} alt="Logo masjid" class="tv-logo-img" />
+        {:else}
+          <Landmark size={28} />
+        {/if}
+      </div>
       <div class="tv-title-group">
         <h1 class="tv-mosque-name">{settings.mosqueName || 'Masjid Agung Al-Falah'}</h1>
         <p class="tv-mosque-addr">{settings.mosqueAddress || 'Jakarta Central'}</p>
@@ -102,7 +122,11 @@
   <div class="tv-running-bar">
     <div class="running-tag">INFORMASI MASJID</div>
     <div class="marquee">
-      <span>{settings.runningText || 'Selamat Datang di Masjid • Harap Menjaga Kebersihan & Kekhusyukan Beribadah'}</span>
+      <span class="marquee-track">
+        {#each marqueeSegments as seg, i}
+          <span class={i % 2 === 0 ? 'seg-a' : 'seg-b'}>{seg}</span>{#if i < marqueeSegments.length - 1}<span class="seg-sep">   •   </span>{/if}
+        {/each}
+      </span>
     </div>
   </div>
 </div>
@@ -144,6 +168,14 @@
     align-items: center;
     justify-content: center;
     box-shadow: 0 6px 16px rgba(5, 150, 105, 0.4);
+    overflow: hidden;
+  }
+
+  .tv-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #fff;
   }
 
   .tv-mosque-name {
@@ -324,13 +356,25 @@
     width: 100%;
   }
 
-  .marquee span {
+  .marquee-track {
     display: inline-block;
     padding-left: 100%;
-    animation: marquee 25s linear infinite;
+    animation: marquee 55s linear infinite;
     font-size: 1.1rem;
-    font-weight: 600;
-    color: #f3f4f6;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .seg-a {
+    color: #ffffff;
+  }
+
+  .seg-b {
+    color: #fbbf24;
+  }
+
+  .seg-sep {
+    color: #6ee7b7;
   }
 
   @keyframes marquee {

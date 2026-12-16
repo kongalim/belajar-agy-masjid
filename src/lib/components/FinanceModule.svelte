@@ -17,6 +17,7 @@
 
   let { 
     transactions = [], 
+    mosqueName = 'Masjid',
     onAddTransaction = () => {}, 
     onEditTransaction = () => {},
     onDeleteTransaction = () => {} 
@@ -117,7 +118,7 @@
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Laporan_Buku_Kas_BaitulRahmat_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `Laporan_Buku_Kas_${(mosqueName || 'Masjid').replace(/[^a-zA-Z0-9]+/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -132,7 +133,7 @@
   <!-- Header Title & Quick Action -->
   <div class="page-header">
     <div>
-      <h2 class="page-title">Akuntansi & Keuangan Kas Masjid Baitul Rahmat</h2>
+      <h2 class="page-title">Akuntansi & Keuangan Kas {mosqueName}</h2>
       <p class="page-desc">Riwayat Pemasukan Infaq, Pengeluaran & Saldo Akhir Berjalan (Buku Kas Umum)</p>
     </div>
     <div class="header-btns">

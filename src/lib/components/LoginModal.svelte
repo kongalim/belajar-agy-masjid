@@ -3,20 +3,21 @@
   import { draggable } from '../draggable.js';
 
   let { 
+    auth = { pin: '123456', username: 'admin', password: 'admin123' },
     onLoginSuccess = () => {}, 
     onClose = () => {} 
   } = $props();
 
   let activeAuthTab = $state('pin'); // 'pin' | 'password'
   let pinInput = $state('');
-  let usernameInput = $state('admin');
-  let passwordInput = $state('admin123');
+  let usernameInput = $state('');
+  let passwordInput = $state('');
   let showPassword = $state(false);
   let errorMessage = $state('');
 
-  const DEFAULT_PIN = '123456';
-  const DEFAULT_USER = 'admin';
-  const DEFAULT_PASS = 'admin123';
+  const expectedPin = $derived(String(auth?.pin || '123456'));
+  const expectedUser = $derived(String(auth?.username || 'admin').trim().toLowerCase());
+  const expectedPass = $derived(String(auth?.password || 'admin123'));
 
   function handlePinKey(num) {
     if (pinInput.length < 6) {
@@ -36,26 +37,27 @@
   }
 
   function submitPin() {
-    if (pinInput === DEFAULT_PIN) {
+    if (pinInput === expectedPin) {
       onLoginSuccess({
         username: 'Admin DMI',
         role: 'Bendahara / Pengurus Utama',
         loginTime: new Date().toISOString()
       });
     } else {
-      errorMessage = 'PIN Salah! Gunakan PIN default: 123456';
+      errorMessage = 'PIN salah. Periksa PIN di menu Pengaturan (atau gunakan PIN default 123456 jika belum diubah).';
+      pinInput = '';
     }
   }
 
   function submitPassword() {
-    if (usernameInput.trim().toLowerCase() === DEFAULT_USER && passwordInput === DEFAULT_PASS) {
+    if (usernameInput.trim().toLowerCase() === expectedUser && passwordInput === expectedPass) {
       onLoginSuccess({
-        username: 'Admin DMI',
+        username: auth?.username || 'Admin DMI',
         role: 'Administrator Utama',
         loginTime: new Date().toISOString()
       });
     } else {
-      errorMessage = 'Username atau Password salah! (Default: admin / admin123)';
+      errorMessage = 'Username atau password salah. Ubah kredensial di menu Pengaturan Masjid.';
     }
   }
 </script>
@@ -99,7 +101,7 @@
 
       {#if activeAuthTab === 'pin'}
         <div class="pin-section">
-          <span class="pin-hint">Masukkan PIN Akses Pengurus (Default: <strong>123456</strong>):</span>
+          <span class="pin-hint">Masukkan PIN 6 digit pengurus masjid:</span>
           
           <div class="pin-display">
             {#each Array(6) as _, i}

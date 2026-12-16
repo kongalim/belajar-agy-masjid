@@ -26,6 +26,11 @@
 
   // Selected city & offsets local state
   let selectedCityName = $state(settings.cityName || CITIES_INDONESIA[0].name);
+  let locationName = $state(settings.cityName || CITIES_INDONESIA[0].name);
+  let latInput = $state(String(settings.lat ?? -6.2088));
+  let lngInput = $state(String(settings.lng ?? 106.8456));
+  let locationMsg = $state('');
+  let isLocating = $state(false);
   let prayerOffsets = $state({ ...(settings.prayerOffsets || { subuh: 0, dzuhur: 2, ashar: 2, maghrib: 2, isya: 2 }) });
   
   // Audio state
@@ -48,11 +53,79 @@
     const city = CITIES_INDONESIA.find((c) => c.name === e.target.value);
     if (city) {
       selectedCityName = city.name;
+      locationName = city.name;
+      latInput = String(city.lat);
+      lngInput = String(city.lng);
+      locationMsg = `Preset kota dipakai: ${city.name}`;
       onUpdateSettings({
         cityName: city.name,
         lat: city.lat,
         lng: city.lng
       });
+    }
+  }
+
+  function applyManualLocation() {
+    const lat = parseFloat(latInput);
+    const lng = parseFloat(lngInput);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      locationMsg = 'Koordinat tidak valid. Contoh lat: -6.2088, lng: 106.8456';
+      return;
+    }
+    const name = locationName.trim() || settings.cityName || 'Lokasi Kustom';
+    selectedCityName = name;
+    locationMsg = `Lokasi disimpan: ${name} (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+    onUpdateSettings({ cityName: name, lat, lng });
+  }
+
+  async function useMyLocation() {
+    if (!navigator.geolocation) {
+      locationMsg = 'Browser tidak mendukung GPS/geolocation.';
+      return;
+    }
+    isLocating = true;
+    locationMsg = 'Mengambil lokasi GPS...';
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        latInput = String(pos.coords.latitude.toFixed(6));
+        lngInput = String(pos.coords.longitude.toFixed(6));
+        isLocating = false;
+        locationMsg = 'Lokasi GPS berhasil diambil. Klik "Simpan Lokasi" untuk menerapkan.';
+      },
+      (err) => {
+        isLocating = false;
+        locationMsg = 'Gagal mengambil lokasi GPS: ' + (err?.message || 'izin ditolak/tidak tersedia');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  async function searchLocation() {
+    const q = locationName.trim();
+    if (!q) {
+      locationMsg = 'Isi nama desa/kecamatan/kota dulu untuk mencari.';
+      return;
+    }
+    isLocating = true;
+    locationMsg = `Mencari lokasi "${q}"...`;
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!Array.isArray(data) || data.length === 0) {
+        locationMsg = `Lokasi "${q}" tidak ditemukan. Coba nama lebih spesifik (mis. "Kecamatan ... , Kabupaten ...").`;
+      } else {
+        const hit = data[0];
+        latInput = String(parseFloat(hit.lat).toFixed(6));
+        lngInput = String(parseFloat(hit.lon).toFixed(6));
+        locationName = hit.display_name?.split(',').slice(0, 3).join(',').trim() || q;
+        locationMsg = 'Lokasi ditemukan. Klik "Simpan Lokasi" untuk menerapkan.';
+      }
+    } catch (err) {
+      locationMsg = 'Gagal mencari lokasi (perlu internet): ' + (err?.message || err);
+    } finally {
+      isLocating = false;
     }
   }
 
@@ -127,14 +200,9 @@
       <p class="page-desc">Pengaturan Koordinat Wilayah, Koreksi Menit Waktu Sholat & Pemutar Audio Tarhim</p>
     </div>
 
-    <!-- Location Dropdown -->
-    <div class="location-picker">
+    <div class="location-badge">
       <MapPin size={16} class="text-emerald" />
-      <select value={selectedCityName} onchange={handleCityChange}>
-        {#each CITIES_INDONESIA as city}
-          <option value={city.name}>{city.name}</option>
-        {/each}
-      </select>
+      <span>{settings.cityName || selectedCityName}</span>
     </div>
   </div>
 
@@ -166,6 +234,53 @@
       </div>
     </div>
   {/if}
+
+  <!-- Location / Coordinates -->
+  <div class="card location-card">
+    <div class="card-header">
+      <div class="title-with-icon">
+        <MapPin size={18} class="text-emerald" />
+        <h3>Lokasi Masjid (Sampai Desa / Kecamatan)</h3>
+      </div>
+      <span class="sub-text">Jadwal sholat dihitung dari koordinat. Anda bisa pakai preset kota, cari nama desa/kecamatan, atau pakai GPS.</span>
+    </div>
+
+    <div class="location-grid">
+      <div class="form-group loc-wide">
+        <label for="loc-name">Nama Lokasi (Desa / Kecamatan / Kota)</label>
+        <input id="loc-name" type="text" bind:value={locationName} placeholder="Contoh: Kec. Cibiru, Bandung / Desa Sukamaju..." />
+      </div>
+
+      <div class="form-group">
+        <label for="loc-lat">Latitude</label>
+        <input id="loc-lat" type="text" bind:value={latInput} placeholder="-6.2088" />
+      </div>
+
+      <div class="form-group">
+        <label for="loc-lng">Longitude</label>
+        <input id="loc-lng" type="text" bind:value={lngInput} placeholder="106.8456" />
+      </div>
+    </div>
+
+    <div class="location-actions">
+      <button class="btn btn-emerald" onclick={applyManualLocation}>Simpan Lokasi</button>
+      <button class="btn btn-outline" onclick={searchLocation} disabled={isLocating}>{isLocating ? 'Mencari...' : 'Cari Lokasi (Internet)'}</button>
+      <button class="btn btn-outline" onclick={useMyLocation} disabled={isLocating}>Pakai Lokasi GPS</button>
+      <div class="preset-wrap">
+        <span class="preset-label">Preset kota:</span>
+        <select value={selectedCityName} onchange={handleCityChange}>
+          {#each CITIES_INDONESIA as city}
+            <option value={city.name}>{city.name}</option>
+          {/each}
+        </select>
+      </div>
+    </div>
+
+    {#if locationMsg}
+      <p class="location-msg">{locationMsg}</p>
+    {/if}
+    <p class="location-hint">Tips: ketik nama kecamatan/desa lalu klik <strong>Cari Lokasi</strong>, atau klik <strong>Pakai Lokasi GPS</strong> saat berada di masjid. Setelah koordinat terisi, klik <strong>Simpan Lokasi</strong>.</p>
+  </div>
 
   <!-- Main Grid: Schedule Editor & Audio Player -->
   <div class="content-grid">
@@ -342,23 +457,55 @@
     color: var(--text-muted);
   }
 
-  .location-picker {
+  .location-badge {
     display: flex;
     align-items: center;
     gap: 8px;
     background: var(--card-bg);
     border: 1px solid var(--border-color);
-    padding: 6px 12px;
+    padding: 8px 12px;
     border-radius: 8px;
-  }
-
-  .location-picker select {
-    background: transparent;
-    border: none;
-    outline: none;
     color: var(--text-heading);
     font-weight: 600;
     font-size: 0.85rem;
+  }
+
+  .location-card { padding: 16px 18px; }
+  .sub-text { font-size: 0.75rem; color: var(--text-muted); }
+  .location-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.5fr) minmax(0, 0.5fr);
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+  .form-group input, .preset-wrap select {
+    background: var(--bg-hover);
+    border: 1px solid var(--border-color);
+    color: var(--text-heading);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+  }
+  .location-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; border: none; }
+  .btn-emerald { background: #059669; color: #fff; }
+  .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-heading); }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .preset-wrap { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .preset-label { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+  .location-msg { margin: 10px 0 0; font-size: 0.8rem; color: var(--emerald-accent); font-weight: 600; }
+  .location-hint { margin: 8px 0 0; font-size: 0.74rem; color: var(--text-muted); line-height: 1.45; }
+  @media (max-width: 768px) {
+    .location-grid { grid-template-columns: 1fr; }
+    .preset-wrap { margin-left: 0; width: 100%; flex-wrap: wrap; }
   }
 
   .hero-prayer-card {

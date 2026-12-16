@@ -29,5 +29,12 @@
   },
   "bankAccounts": [
     { "bank": "Bank Syariah Indonesia (BSI)", "accountNumber": "777-0000-111", "accountName": "Masjid Baitul Rahmat" }
-  ]
+  ],
+  "donationUrl": "",
+  "donationLabel": "Traktir Kopi Pengembang",
+  "auth": {
+    "pin": "123456",
+    "username": "admin",
+    "password": "admin123"
+  }
 }
