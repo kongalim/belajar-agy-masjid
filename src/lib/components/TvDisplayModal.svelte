@@ -8,6 +8,7 @@
     nextPrayer = null, 
     currentTimeStr = '',
     runningText = '',
+    isKioskMode = false,
     onClose = () => {} 
   } = $props();
 
@@ -119,18 +120,20 @@
       <div class="tv-live-date">{formattedDateLong}</div>
     </div>
 
-    <div class="tv-actions">
-      <button class="btn-close-tv" onclick={toggleFullscreen} title={isFullscreen ? 'Keluar Fullscreen' : 'Perbesar ke Fullscreen'}>
-        {#if isFullscreen}
-          <Minimize2 size={24} />
-        {:else}
-          <Maximize size={24} />
-        {/if}
-      </button>
-      <button class="btn-close-tv" onclick={handleClose} title="Tutup Mode TV">
-        <X size={24} />
-      </button>
-    </div>
+    {#if !isKioskMode}
+      <div class="tv-actions">
+        <button class="btn-close-tv" onclick={toggleFullscreen} title={isFullscreen ? 'Keluar Fullscreen' : 'Perbesar ke Fullscreen'}>
+          {#if isFullscreen}
+            <Minimize2 size={24} />
+          {:else}
+            <Maximize size={24} />
+          {/if}
+        </button>
+        <button class="btn-close-tv" onclick={handleClose} title="Tutup Mode TV">
+          <X size={24} />
+        </button>
+      </div>
+    {/if}
   </div>
 
   <!-- Center Content: Countdown Hero & Prayer Grid -->

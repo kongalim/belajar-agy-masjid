@@ -49,6 +49,9 @@
   let showSetupWizard = $state(!getStoredData(STORAGE_KEYS.SETTINGS, null));
 
   let showTvModal = $state(false);
+
+  // Mode kiosk: buka langsung tampilan TV, tanpa tombol, cocok untuk LED/TV masjid.
+  let isKioskMode = $state(false);
   let showSettingsModal = $state(false);
   let showAddTxModal = $state(false);
   let editingTransaction = $state(null);
@@ -60,6 +63,19 @@
   onMount(() => {
     // Theme sync
     document.documentElement.dataset.theme = isDarkMode ? 'dark' : 'light';
+
+    // Buka kiosk otomatis kalau URL memakai ?kiosk=1 (atau #kiosk).
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      isKioskMode = params.get('kiosk') === '1' || hashParams.has('kiosk');
+      if (isKioskMode) {
+        showTvModal = true;
+        showSetupWizard = false;
+      }
+    } catch {
+      isKioskMode = false;
+    }
 
     const timer = setInterval(() => {
       currentTime = new Date();
@@ -463,7 +479,18 @@
       {nextPrayer}
       currentTimeStr={currentTimeFormatted}
       runningText={displayRunningText}
-      onClose={() => (showTvModal = false)}
+      isKioskMode={isKioskMode}
+      onClose={() => {
+        showTvModal = false;
+        // Kalau keluar dari kiosk, hapus penanda URL agar tidak langsung masuk lagi saat refresh.
+        if (isKioskMode) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('kiosk');
+          url.hash = '';
+          window.history.replaceState({}, '', url);
+          isKioskMode = false;
+        }
+      }}
     />
   {/if}
 
