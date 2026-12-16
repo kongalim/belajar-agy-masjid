@@ -1,9 +1,0 @@
-{
-  "appId": "id.desa.pamsimas.siren",
-  "appName": "Sirine PAMSIMAS",
-  "webDir": "dist",
-  "server": {
-    "androidScheme": "http",
-    "cleartext": true
-  }
-}
