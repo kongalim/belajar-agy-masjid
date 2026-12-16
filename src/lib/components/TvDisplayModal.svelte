@@ -1,5 +1,5 @@
 <script>
-  import { Clock, Volume2, X, Music, Landmark, Sun, Sunset, Moon, SunDim, SunMedium } from '@lucide/svelte';
+  import { Clock, Volume2, X, Music, Landmark, Sun, Sunset, Moon, SunDim, SunMedium, Maximize, Minimize2 } from '@lucide/svelte';
   import { tarhimPlayer } from '../audioManager.js';
 
   let { 
@@ -12,10 +12,57 @@
   } = $props();
 
   let audioState = $state(tarhimPlayer.getState());
+  let rootEl = $state(null);
+  let isFullscreen = $state(false);
 
   $effect(() => {
     const unsub = tarhimPlayer.subscribe((e, s) => (audioState = s));
     return () => unsub();
+  });
+
+  async function enterFullscreen() {
+    const el = rootEl ?? document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      try {
+        await el.requestFullscreen();
+      } catch {
+        // Browser bisa menolak (mis. tanpa gesture); tampilan TV tetap jalan.
+      }
+    }
+  }
+
+  async function exitFullscreen() {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // abaikan
+      }
+    }
+  }
+
+  async function toggleFullscreen() {
+    if (document.fullscreenElement) await exitFullscreen();
+    else await enterFullscreen();
+  }
+
+  function handleClose() {
+    exitFullscreen();
+    onClose();
+  }
+
+  $effect(() => {
+    const onFsChange = () => {
+      isFullscreen = !!document.fullscreenElement;
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    // Masuk fullscreen otomatis saat mode TV dibuka.
+    enterFullscreen();
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      // Pastikan keluar fullscreen saat komponen dilepas.
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
   });
 
   const PRAYERS = [
@@ -50,7 +97,7 @@
   );
 </script>
 
-<div class="tv-modal-fullscreen">
+<div class="tv-modal-fullscreen" bind:this={rootEl}>
   <!-- Top Bar -->
   <div class="tv-header">
     <div class="tv-brand">
@@ -72,9 +119,18 @@
       <div class="tv-live-date">{formattedDateLong}</div>
     </div>
 
-    <button class="btn-close-tv" onclick={onClose} title="Tutup Mode TV">
-      <X size={24} />
-    </button>
+    <div class="tv-actions">
+      <button class="btn-close-tv" onclick={toggleFullscreen} title={isFullscreen ? 'Keluar Fullscreen' : 'Perbesar ke Fullscreen'}>
+        {#if isFullscreen}
+          <Minimize2 size={24} />
+        {:else}
+          <Maximize size={24} />
+        {/if}
+      </button>
+      <button class="btn-close-tv" onclick={handleClose} title="Tutup Mode TV">
+        <X size={24} />
+      </button>
+    </div>
   </div>
 
   <!-- Center Content: Countdown Hero & Prayer Grid -->
@@ -206,6 +262,11 @@
   .tv-live-date {
     font-size: 0.95rem;
     color: #a7f3d0;
+  }
+
+  .tv-actions {
+    display: flex;
+    gap: 8px;
   }
 
   .btn-close-tv {
