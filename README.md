@@ -1,51 +1,85 @@
 # SIKAA — Sistem Informasi Kegiatan & Administrasi Masjid
 
-> Nama folder proyek: `belajar-agy-masjid`
+Aplikasi web **gratis & open-source** untuk membantu administrasi masjid: dashboard, pencatatan keuangan, jadwal/waktu sholat, data pengurus, agenda, dan tampilan TV.
 
-Aplikasi web untuk masjid: dashboard, pencatatan keuangan, jadwal & waktu sholat (tarhim/adzan), data pengurus, agenda, dan tampilan TV.
+> Status: **MVP / siap dipakai untuk uji coba & pemakaian sederhana**.  
+> Data disimpan lokal di browser (belum ada server/database).
+
+## Fitur utama
+- **Dashboard** ringkasan informasi masjid.
+- **Keuangan**: pencatatan pemasukan/pengeluaran dan ringkasan.
+- **Jadwal & waktu sholat** (termasuk tarhim/adzan) yang bisa disesuaikan.
+- **Manajemen/pengurus** masjid.
+- **Agenda** kegiatan.
+- **Tampilan TV** (mode layar untuk masjid), termasuk mode kiosk (`?kiosk=1`).
+- **Pengaturan masjid**: nama, alamat, kota (untuk jadwal sholat), logo, rekening, dan keamanan login lokal.
+- **Wizard setup awal** saat pertama kali dibuka di perangkat baru.
+- **Import/export data** (backup/restore) berbasis file.
+
+## Screenshot
+<!-- Tambahkan screenshot agar posting promosi lebih menarik -->
+<!-- Contoh:
+![Dashboard](docs/screenshot-dashboard.png)
+![Keuangan](docs/screenshot-keuangan.png)
+![Tampilan TV](docs/screenshot-tv.png)
+-->
+
+_Belum ada screenshot di repo. Tambahkan gambar ke folder `docs/` lalu tampilkan di bagian ini sebelum promosi._
 
 ## Teknologi
-
 - **Frontend**: Svelte 5 + Vite + Tailwind CSS
-- **Dependensi**: `@lucide/svelte` (ikon)
-- **Penyimpanan**: `localStorage` browser (belum ada server/database)
+- **Ikon**: `@lucide/svelte`
+- **Penyimpanan**: `localStorage` browser (tanpa backend)
 
-## Menjalankan
+## Menjalankan secara lokal
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # hasil build di folder dist/
-npm run preview    # melihat hasil build
 ```
 
-## Membagikan / menjual aplikasi
+Build produksi:
 
-Aplikasi ini murni statis. Untuk menyerahkan ke pemakai:
+```bash
+npm run build      # hasil di folder dist/
+npm run preview    # pratinjau hasil build
+```
+
+## Deploy / bagikan
+Aplikasi ini **statis** (hasil `dist/` bisa dipasang di hosting statis apa pun).
+
+- **Hosting statis**: Netlify, Vercel, GitHub Pages, Cloudflare Pages, atau web server biasa.
+- **Rilis file siap pakai**:
 
 ```bash
 bash scripts/build-release.sh 1.0.0
 ```
 
-Hasilnya: `release/belajar-agy-v1.0.0.zip` — tinggal diekstrak ke web server atau hosting statis apa pun.
+Hasilnya: `release/sikaa-v1.0.0.zip` (isi folder `dist/`) — bisa diunggah ke GitHub Releases.
 
-## Alur kode & update (GitHub)
+## Catatan penting (harap dibaca)
+1. **Data lokal per perangkat**: data tersimpan di `localStorage` browser/perangkat. Belum ada sinkronisasi antar perangkat dan belum ada database bersama.
+2. **Bukan keamanan tingkat server**: status login/PIN disimpan di `localStorage`. Cukup untuk pembatasan sederhana, **bukan** untuk data sensitif.
+3. **Ganti kredensial default sebelum dipakai bersama**:
+   - PIN default: `123456`
+   - Akun default: `admin / admin123`
+   - Ganti lewat menu **Pengaturan Masjid & File Data → Keamanan Login Admin**.
+4. **Logo** disimpan sebagai data URL di `localStorage` (tidak butuh server upload).
+5. Saat pertama dibuka di perangkat baru, akan muncul **wizard identitas masjid** (nama, alamat, kota jadwal sholat, logo).
 
-- Cabang **`master`** = kode produksi / "master" yang dipakai untuk rilis.
-- Perubahan dibuat di cabang lain, misalnya `fitur/laporan-baru`, lalu digabung ke `master`.
-- Setiap rilis diberi tag: `git tag -a v1.0.0 -m "Rilis 1.0.0"` lalu `git push origin master --tags`.
-- File rilis (`release/*.zip`) diunggah ke **GitHub Releases** agar pembeli bisa mengunduh versi terbaru.
-- Repo disarankan **private** bila kode ingin dijual.
+## Format data contoh
+Lihat folder `public/data/` untuk contoh format data (`keuangan.json`, `management.json`, `settings.json`).
 
-## Catatan penting sebelum dipakai di masjid lain
+## Kontribusi
+Kontribusi, saran, dan perbaikan bug sangat welcome. Silakan buka *issue* atau *pull request*.
 
-1. Saat pertama kali dibuka di perangkat baru, muncul **wizard identitas masjid** (nama, alamat, kota untuk jadwal sholat, dan logo). Semua bisa diubah lagi lewat menu **Pengaturan Masjid** (perlu login admin). Logo disimpan di `localStorage` sebagai data URL, jadi tidak perlu file atau server tambahan.
-2. Nama/alamat masjid dan rekening default ada di `src/lib/storage.js` (`DEFAULT_SETTINGS`). Ganti atau isi lewat menu **Pengaturan** saat pertama kali dipakai.
-3. Data tersimpan **per browser/perangkat** di `localStorage`. Belum ada sinkronisasi antarperangkat dan belum ada database bersama.
-4. Status login juga disimpan di `localStorage`, jadi ini **bukan pengamanan tingkat server**. Jangan dipakai untuk data sensitif tanpa tambahan backend/auth yang proper.
-5. PIN default **123456** dan akun **admin / admin123** dipakai saat awal. **Ganti segera** lewat menu **Pengaturan Masjid & File Data → Keamanan Login Admin** sebelum dibagikan ke masjid lain.
-6. File contoh di `public/data/` bisa dipakai sebagai referensi format data.
+## Dukungan
+Proyek ini dibagikan gratis. Kalau bermanfaat dan ingin traktir kopi, bisa lewat:
+
+- Sociabuzz: https://sociabuzz.com/kongme/tribe
+- Sociabuzz (support): https://sociabuzz.com/kongme
+
+Terima kasih atas dukungannya 🙏
 
 ## Lisensi
-
-Lihat `LICENSE` dan `EULA.md`. Kode ini bersifat **proprietary**: tidak boleh disalin, dipakai ulang, atau dijual kembali tanpa izin tertulis pemilik.
+[MIT](./LICENSE) — bebas dipakai dan dikembangkan. Lihat juga [EULA.md](./EULA.md) untuk catatan penggunaan.

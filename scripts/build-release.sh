@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Membuat arsip rilis statis yang siap dikirim ke pembeli.
+# Membuat arsip rilis statis (siap diunggah ke GitHub Releases atau dibagikan).
 # Pemakaian: bash scripts/build-release.sh 1.0.0
 set -euo pipefail
 
@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 npm run build
 
 mkdir -p release
-archive="release/belajar-agy-v${version}.zip"
+archive="release/sikaa-v${version}.zip"
 rm -f "$archive"
 zip -rq "$archive" dist
 

@@ -58,9 +58,9 @@ const DEFAULT_SETTINGS = {
   bankAccounts: [
     { bank: 'Bank Syariah Indonesia (BSI)', accountNumber: '777-0000-111', accountName: 'Masjid Baitul Rahmat' }
   ],
-  // Dukungan pengembang: isi dengan link Saweria / Trakteer / Ko-fi.
-  // Dibuat lewat menu "Pengaturan Masjid & File Data".
-  donationUrl: '',
+  // Dukungan pengembang: isi dengan link Sociabuzz / Saweria / Ko-fi.
+  // Bisa diubah lewat menu "Pengaturan Masjid & File Data".
+  donationUrl: 'https://sociabuzz.com/kongme/tribe',
   donationLabel: 'Traktir Kopi Pengembang',
   // Kredensial admin lokal (disimpan di perangkat). Ganti setelah instalasi.
   auth: {

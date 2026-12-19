@@ -17,6 +17,10 @@
     openSettings = () => {} 
   } = $props();
 
+  const DEFAULT_DONATION_URL = 'https://sociabuzz.com/kongme/tribe';
+  const effectiveDonationUrl = $derived(donationUrl || DEFAULT_DONATION_URL);
+  const effectiveDonationLabel = $derived(donationLabel || 'Traktir Kopi Pengembang');
+
   const menuItems = [
     { id: 'dashboard', label: 'Beranda Utama', icon: LayoutDashboard },
     { id: 'finance', label: 'Akuntansi & Keuangan', icon: Wallet, badge: 'Kas' },
@@ -52,20 +56,18 @@
   </div>
 
   <div class="sidebar-footer">
-    {#if donationUrl}
-      <a
-        class="footer-item donate-item"
-        href={donationUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={isCollapsed ? donationLabel : ''}
-      >
-        <Coffee size={18} />
-        {#if !isCollapsed}
-          <span>{donationLabel}</span>
-        {/if}
-      </a>
-    {/if}
+    <a
+      class="footer-item donate-item"
+      href={effectiveDonationUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={isCollapsed ? effectiveDonationLabel : ''}
+    >
+      <Coffee size={18} />
+      {#if !isCollapsed}
+        <span>{effectiveDonationLabel}</span>
+      {/if}
+    </a>
 
     <button class="footer-item" onclick={openSettings} title={isCollapsed ? 'Pengaturan Masjid' : ''}>
       <Settings size={18} />

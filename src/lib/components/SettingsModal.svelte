@@ -343,26 +343,26 @@
       <div class="form-section donation-box">
         <h4>☕ Dukungan Pengembang (Traktir Kopi)</h4>
         <p class="section-desc">
-          Tombol dukungan akan muncul di bagian bawah menu samping agar pemakai aplikasi bisa
-          memberi tip/donasi. Kosongkan URL untuk menyembunyikan tombol.
+          Tombol dukungan ditampilkan permanen di bagian bawah menu samping agar pemakai aplikasi bisa
+          memberi tip/donasi. URL default bisa diganti jika perlu.
         </p>
         <div class="form-group">
           <label for="donation-label">Label Tombol</label>
           <input id="donation-label" type="text" bind:value={donationLabel} placeholder="Traktir Kopi Pengembang" />
         </div>
         <div class="form-group">
-          <label for="donation-url">URL Donasi (Saweria / Trakteer / Ko-fi)</label>
+          <label for="donation-url">URL Donasi (Sociabuzz / Saweria / Ko-fi)</label>
           <input
             id="donation-url"
             type="url"
             bind:value={donationUrl}
-            placeholder="https://saweria.co/nama-kamu"
+            placeholder="https://sociabuzz.com/nama-kamu/tribe"
           />
         </div>
         <div class="folder-info-hint">
           <span>
-            Buat akun gratis di <strong>saweria.co</strong> (Indonesia) atau <strong>ko-fi.com</strong>,
-            lalu tempel link halaman donasi kamu di atas. Contoh: <em>https://saweria.co/namamu</em>
+            Tempel link halaman dukungan kamu di atas (contoh: <strong>Sociabuzz</strong>, Saweria, atau Ko-fi).
+            Jika dikosongkan, aplikasi akan memakai link dukungan default.
           </span>
         </div>
       </div>

@@ -1,34 +1,16 @@
-# Perjanjian Lisensi Penggunaan (EULA)
+# Lisensi & Penggunaan
 
-Dokumen ini adalah kerangka awal. Sesuaikan dengan model jual yang dipilih
-(jual putus atau langganan update) sebelum dipakai untuk transaksi nyata.
+SIKAA dibagikan **gratis** sebagai proyek open-source di bawah lisensi **MIT** (lihat `LICENSE`).
 
-## Pemberian lisensi
+## Boleh
+- Memakai aplikasi untuk kebutuhan masjid/lembaga mana pun.
+- Mengubah, menyesuaikan, dan mengembangkan sesuai kebutuhan.
+- Membagikan ulang salinan asli maupun versi yang sudah dimodifikasi (dengan tetap menyertakan lisensi MIT).
 
-Pemilik proyek memberikan lisensi penggunaan aplikasi SIKAA kepada pembeli
-untuk **satu instalasi / satu lembaga** (mis. satu masjid). Lisensi ini bukan
-penjualan hak cipta source code.
+## Catatan penting
+- Aplikasi disediakan **"apa adanya" (as is)** tanpa jaminan apa pun.
+- Data disimpan di `localStorage` browser/perangkat pengguna. Pembuat tidak bertanggung jawab atas kehilangan data lokal.
+- Fitur login/PIN di aplikasi ini bersifat pengamanan lokal (bukan pengamanan tingkat server). Jangan gunakan untuk data yang sangat sensitif tanpa backend/auth yang proper.
 
-## Yang diizinkan
-
-- Menginstall dan memakai aplikasi untuk kebutuhan internal lembaga pembeli.
-- Menyesuaikan tampilan dan data melalui fitur Pengaturan yang tersedia.
-- Menerima file rilis/update resmi dari pemilik proyek.
-
-## Yang tidak diizinkan
-
-- Membagikan, menjual kembali, atau menyewakan aplikasi/source code ke pihak lain.
-- Menghapus atau mengubah pemberitahuan hak cipta.
-- Membalik rekayasa (reverse engineering) source code untuk dijual sebagai produk sendiri.
-
-## Update & dukungan
-
-- Model **jual putus**: pembeli mendapat file build pada saat pembelian; update berikutnya kesepakatan terpisah.
-- Model **langganan**: pembeli mendapat update lewat GitHub Releases/rilis resmi selama masa langganan.
-- Durasi dukungan dan waktu respons ditentukan dalam kesepakatan penjualan.
-
-## Penafian
-
-Aplikasi disediakan "sebagaimana adanya". Pemilik tidak menjamin bahwa aplikasi
-bebas dari gangguan atau cocok untuk setiap kebutuhan. Data disimpan di browser
-pemakai; pemilik tidak bertanggung jawab atas kehilangan data lokal.
+## Dukungan
+Proyek ini dibagikan gratis. Jika bermanfaat, dukungan/traktir kopi sangat diapresiasi (lihat bagian dukungan di `README.md`).
