@@ -13,6 +13,13 @@ dist-ssr
 release
 *.local
 
+# Database lokal (jangan di-commit)
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

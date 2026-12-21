@@ -1,7 +1,9 @@
 <script>
-  import { X, Save, Landmark, Tv, CreditCard, Music, Download, Upload, FileCode, FolderSync, CheckCircle2, Move, Image as ImageIcon, Shield, KeyRound, User, Eye, EyeOff } from '@lucide/svelte';
+  import { onMount } from 'svelte';
+  import { X, Save, Landmark, Tv, CreditCard, Music, Download, Upload, FileCode, FolderSync, CheckCircle2, Move, Image as ImageIcon, Shield, KeyRound, User, Eye, EyeOff, Database } from '@lucide/svelte';
   import { draggable } from '../draggable.js';
-  import { STORAGE_KEYS } from '../storage.js';
+  import { STORAGE_KEYS, buildSnapshot } from '../storage.js';
+  import { getDbInfo, checkLocalDb, pushDbSnapshot } from '../localDb.js';
   import { fileToLogoDataUrl } from '../imageUtils.js';
   import { buildRunningText } from '../runningText.js';
 
@@ -30,6 +32,11 @@
   let adminUsername = $state(settings.auth?.username || 'admin');
   let adminPassword = $state(settings.auth?.password || 'admin123');
   let showAdminPassword = $state(false);
+  let dbInfo = $state(getDbInfo());
+
+  onMount(() => {
+    checkLocalDb().then((status) => (dbInfo = status));
+  });
 
   const ledDefaults = {
     autoCompose: true,
@@ -104,13 +111,7 @@
 
   function exportFullBackupJSON() {
     const allData = {
-      settings: JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}'),
-      transactions: JSON.parse(localStorage.getItem(STORAGE_KEYS.TRANSACTIONS) || '[]'),
-      assets: JSON.parse(localStorage.getItem(STORAGE_KEYS.ASSETS) || '[]'),
-      officers: JSON.parse(localStorage.getItem(STORAGE_KEYS.OFFICERS) || '[]'),
-      jumatSchedule: JSON.parse(localStorage.getItem(STORAGE_KEYS.JUMAT_SCHEDULE) || '[]'),
-      agenda: JSON.parse(localStorage.getItem(STORAGE_KEYS.AGENDA) || '[]'),
-      dailyOfficers: JSON.parse(localStorage.getItem(STORAGE_KEYS.DAILY_OFFICERS) || '[]'),
+      ...buildSnapshot(),
       exportedAt: new Date().toISOString()
     };
 
@@ -128,7 +129,7 @@
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const importedData = JSON.parse(e.target.result);
         if (importedData.settings) localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(importedData.settings));
@@ -139,10 +140,12 @@
         if (importedData.agenda) localStorage.setItem(STORAGE_KEYS.AGENDA, JSON.stringify(importedData.agenda));
         if (importedData.dailyOfficers) localStorage.setItem(STORAGE_KEYS.DAILY_OFFICERS, JSON.stringify(importedData.dailyOfficers));
 
+        // Pastikan hasil import masuk ke database sebelum halaman dimuat ulang.
+        await pushDbSnapshot();
         importSuccessMsg = 'Data berhasil diimport dari file JSON! Memuat ulang...';
         setTimeout(() => {
           window.location.reload();
-        }, 1500);
+        }, 1200);
       } catch (err) {
         alert('Format file JSON tidak valid! Pastikan menggunakan file backup resmi.');
       }
@@ -169,10 +172,26 @@
         </div>
       {/if}
 
-      <!-- File Manager / Local Folder Backup & Restore -->
+      <!-- Status penyimpanan -->
+      <div class="form-section storage-status-box">
+        <h4><Database size={16} /> Penyimpanan Data</h4>
+        {#if dbInfo.enabled}
+          <p class="section-desc">
+            <strong>Database lokal aktif ({dbInfo.storage})</strong> — data disimpan otomatis di komputer ini:
+            <code>{dbInfo.dbPath}</code>
+          </p>
+        {:else}
+          <p class="section-desc">
+            <strong>Mode localStorage</strong> — data tersimpan di browser perangkat ini.
+            Untuk memakai database lokal, jalankan aplikasi lewat <code>npm start</code> (server SIKAA).
+          </p>
+        {/if}
+      </div>
+
+      <!-- File Manager / Backup & Restore -->
       <div class="form-section file-manager-box">
-        <h4>📂 Simpan & Ambil Data File (Tanpa Database)</h4>
-        <p class="section-desc">Semua data masjid (keuangan, audio, aset, pengurus) dapat disimpan dalam format file JSON ke folder komputer kamu dan diambil kembali kapan saja tanpa perlu database.</p>
+        <h4>📂 Cadangkan & Pulihkan Data (File JSON)</h4>
+        <p class="section-desc">Selain database lokal, semua data masjid juga bisa disimpan ke file JSON dan diambil kembali kapan saja.</p>
         
         <div class="file-actions-row">
           <button class="btn btn-outline-emerald" onclick={exportFullBackupJSON}>
@@ -481,6 +500,25 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .storage-status-box {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(59, 130, 246, 0.04));
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+
+  .storage-status-box h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #60a5fa;
+  }
+
+  .storage-status-box code {
+    word-break: break-all;
+    font-size: 0.78rem;
   }
 
   .file-manager-box {

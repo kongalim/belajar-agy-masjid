@@ -2,8 +2,8 @@
 
 Aplikasi web **gratis & open-source** untuk membantu administrasi masjid: dashboard, pencatatan keuangan, jadwal/waktu sholat, data pengurus, agenda, dan tampilan TV.
 
-> Status: **MVP / siap dipakai untuk uji coba & pemakaian sederhana**.  
-> Data disimpan lokal di browser (belum ada server/database).
+> Status: **MVP / siap dipakai**.  
+> Data bisa disimpan di **database lokal (SQLite) di komputer masjid**. Build statis tetap bisa dipakai sebagai demo dengan fallback `localStorage`.
 
 ## Fitur utama
 - **Dashboard** ringkasan informasi masjid.
@@ -14,7 +14,8 @@ Aplikasi web **gratis & open-source** untuk membantu administrasi masjid: dashbo
 - **Tampilan TV** (mode layar untuk masjid), termasuk mode kiosk (`?kiosk=1`).
 - **Pengaturan masjid**: nama, alamat, kota (untuk jadwal sholat), logo, rekening, dan keamanan login lokal.
 - **Wizard setup awal** saat pertama kali dibuka di perangkat baru.
-- **Import/export data** (backup/restore) berbasis file.
+- **Database lokal**: data tersimpan otomatis di file SQLite di komputer masjid (bukan cloud).
+- **Import/export data** (backup/restore) berbasis file JSON.
 
 ## Screenshot
 <!-- Tambahkan screenshot agar posting promosi lebih menarik -->
@@ -29,43 +30,60 @@ _Belum ada screenshot di repo. Tambahkan gambar ke folder `docs/` lalu tampilkan
 ## Teknologi
 - **Frontend**: Svelte 5 + Vite + Tailwind CSS
 - **Ikon**: `@lucide/svelte`
-- **Penyimpanan**: `localStorage` browser (tanpa backend)
+- **Penyimpanan**: SQLite lokal lewat server Node bawaan (fallback `localStorage` untuk build statis)
+- **Server**: `node:http` + `node:sqlite` (tanpa dependensi backend tambahan; pada Node lama otomatis fallback ke file JSON)
 
-## Menjalankan secara lokal
+## Menjalankan dengan database lokal (direkomendasikan)
+
+Satu masjid = satu komputer = satu file database. Tidak perlu internet atau akun cloud.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run build      # sekali saat instalasi / setelah update kode
+npm start          # buka http://localhost:3000
 ```
 
-Build produksi:
+File database dibuat otomatis di `data/sikaa.db`. Untuk membackup, cukup salin file itu (atau unduh JSON lewat tombol export di aplikasi).
+
+Cara paling mudah di Windows: klik dua kali `jalankan.bat`. Di Linux/Mac: `bash jalankan.sh`.
+
+### Akses dari perangkat lain dalam masjid (opsional)
+Server hanya bisa diakses dari komputer itu sendiri secara default. Kalau mau diakses dari HP/PC lain lewat WiFi yang sama:
 
 ```bash
-npm run build      # hasil di folder dist/
-npm run preview    # pratinjau hasil build
+HOST=0.0.0.0 npm start
 ```
 
-## Deploy / bagikan
-Aplikasi ini **statis** (hasil `dist/` bisa dipasang di hosting statis apa pun).
+Lalu buka `http://<alamat-IP-komputer>:3000` dari perangkat lain.
 
-- **Hosting statis**: Netlify, Vercel, GitHub Pages, Cloudflare Pages, atau web server biasa.
-- **Rilis file siap pakai**:
+### Development
+```bash
+npm run dev:db     # menjalankan API (port 3001) + Vite (port 5173) sekaligus
+```
+Atau dua terminal terpisah: `npm run api` lalu `npm run dev`.
+
+## Deploy statis / demo
+Hasil `dist/` juga tetap bisa di-hosting statis apa pun (Netlify, GitHub Pages, dll). Mode ini memakai `localStorage` karena tidak ada server API.
+
+Rilis file siap pakai:
 
 ```bash
 bash scripts/build-release.sh 1.0.0
 ```
 
-Hasilnya: `release/sikaa-v1.0.0.zip` (isi folder `dist/`) — bisa diunggah ke GitHub Releases.
+Hasilnya: `release/sikaa-v1.0.0.zip` — bisa diunggah ke GitHub Releases.
 
 ## Catatan penting (harap dibaca)
-1. **Data lokal per perangkat**: data tersimpan di `localStorage` browser/perangkat. Belum ada sinkronisasi antar perangkat dan belum ada database bersama.
-2. **Bukan keamanan tingkat server**: status login/PIN disimpan di `localStorage`. Cukup untuk pembatasan sederhana, **bukan** untuk data sensitif.
-3. **Ganti kredensial default sebelum dipakai bersama**:
+1. **Satu database per masjid**: data disimpan di `data/sikaa.db` pada komputer yang menjalankan server. Ui browser memakai `localStorage` sebagai cache dan menyalin perubahan ke database otomatis.
+2. **Sinkron antar perangkat**: jika server diakses dari beberapa perangkat, perubahan terakhir yang menang. Untuk pemakaian satu komputer tidak ada masalah.
+3. **Bukan keamanan tingkat server**: status login/PIN masih disimpan di `localStorage`. Cukup untuk pembatasan sederhana, **bukan** untuk data sangat sensitif.
+4. **Ganti kredensial default sebelum dipakai**:
    - PIN default: `123456`
    - Akun default: `admin / admin123`
    - Ganti lewat menu **Pengaturan Masjid & File Data → Keamanan Login Admin**.
-4. **Logo** disimpan sebagai data URL di `localStorage` (tidak butuh server upload).
-5. Saat pertama dibuka di perangkat baru, akan muncul **wizard identitas masjid** (nama, alamat, kota jadwal sholat, logo).
+5. **Logo** disimpan sebagai data URL di dalam database/localStorage (tidak butuh upload server).
+6. Saat pertama dibuka, muncul **wizard identitas masjid** (nama, alamat, kota jadwal sholat, logo).
+7. Status penyimpanan (SQLite / localStorage) bisa dilihat di menu **Pengaturan Masjid → Penyimpanan Data**.
 
 ## Format data contoh
 Lihat folder `public/data/` untuk contoh format data (`keuangan.json`, `management.json`, `settings.json`).

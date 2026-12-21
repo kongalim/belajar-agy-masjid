@@ -1,6 +1,10 @@
 /**
- * LocalStorage state management for Masjid Baitul Rahmat
+ * Penyimpanan data SIKAA.
+ * localStorage tetap dipakai UI secara sinkron; perubahan dicerminkan ke
+ * database lokal melalui jembatan di localDb.js (jika server lokal aktif).
  */
+
+import { registerStorageBridge, scheduleDbSync } from './localDb.js';
 
 const STORAGE_KEYS = {
   TRANSACTIONS: 'sikaa_transactions_v2',
@@ -90,10 +94,51 @@ export function getStoredData(key, fallback) {
 export function setStoredData(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    scheduleDbSync();
   } catch (err) {
     console.error(`Error writing ${key} to localStorage:`, err);
   }
 }
+
+const SNAPSHOT_FIELDS = {
+  settings: STORAGE_KEYS.SETTINGS,
+  transactions: STORAGE_KEYS.TRANSACTIONS,
+  assets: STORAGE_KEYS.ASSETS,
+  officers: STORAGE_KEYS.OFFICERS,
+  jumatSchedule: STORAGE_KEYS.JUMAT_SCHEDULE,
+  agenda: STORAGE_KEYS.AGENDA,
+  dailyOfficers: STORAGE_KEYS.DAILY_OFFICERS
+};
+
+/** Ambil seluruh data aplikasi dari localStorage untuk dikirim ke database. */
+export function buildSnapshot() {
+  const snapshot = {};
+  for (const [name, key] of Object.entries(SNAPSHOT_FIELDS)) {
+    try {
+      const raw = localStorage.getItem(key);
+      snapshot[name] = raw ? JSON.parse(raw) : null;
+    } catch {
+      snapshot[name] = null;
+    }
+  }
+  return snapshot;
+}
+
+/** Terapkan data dari database ke localStorage (dipakai saat startup). */
+export function applySnapshotToLocalStorage(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') return;
+  for (const [name, key] of Object.entries(SNAPSHOT_FIELDS)) {
+    const value = snapshot[name];
+    if (value === null || value === undefined) continue;
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {
+      console.error(`Error applying ${name} to localStorage:`, err);
+    }
+  }
+}
+
+registerStorageBridge({ buildSnapshot, applySnapshot: applySnapshotToLocalStorage });
 
 function mergeSettings(stored) {
   if (!stored || typeof stored !== 'object') return { ...DEFAULT_SETTINGS };

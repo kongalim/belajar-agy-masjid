@@ -15,6 +15,7 @@
   import SetupWizard from './lib/components/SetupWizard.svelte';
 
   import { loadAllInitialData, setStoredData, getStoredData, STORAGE_KEYS } from './lib/storage.js';
+  import { bootstrapLocalDb, pushDbSnapshot } from './lib/localDb.js';
   import { calculateRawPrayerTimes, applyOffsets, getNextPrayer } from './lib/prayerTimes.js';
   import { tarhimPlayer } from './lib/audioManager.js';
   import { buildRunningText } from './lib/runningText.js';
@@ -76,6 +77,17 @@
     } catch {
       isKioskMode = false;
     }
+
+    // Tarik data dari database lokal (jika server lokal berjalan).
+    // Data di database jadi sumber kebenaran saat browser dibersihkan/diganti.
+    bootstrapLocalDb().then((result) => {
+      if (result?.applied) {
+        data = loadAllInitialData();
+        if (!isKioskMode) showSetupWizard = !getStoredData(STORAGE_KEYS.SETTINGS, null);
+      }
+      // Pastikan perubahan apa pun yang terjadi sebelum bootstrap selesai ikut tersimpan.
+      if (result?.enabled) pushDbSnapshot();
+    });
 
     const timer = setInterval(() => {
       currentTime = new Date();

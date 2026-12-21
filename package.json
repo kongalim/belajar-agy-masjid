@@ -7,8 +7,12 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "dev:db": "node scripts/dev-db.js",
+    "api": "node server.js --api-only --port 3001",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prestart": "node scripts/ensure-build.js",
+    "start": "node server.js"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
